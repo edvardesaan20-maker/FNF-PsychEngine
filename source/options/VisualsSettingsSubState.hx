@@ -110,6 +110,24 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			BOOL);
 		addOption(option);
 
+		var option:Option = new Option('Custom HUD',
+			'If checked, uses the custom HUD: time bar with song name, score, misses, accuracy, health, NPS, combo and judgements.',
+			'customHud',
+			BOOL);
+		addOption(option);
+
+		var option:Option = new Option('Cam Notes',
+			'If checked, the camera moves a little in the direction of the note when the focused character sings.',
+			'camNotes',
+			BOOL);
+		addOption(option);
+
+		var option:Option = new Option('Ghost Notes',
+			'If checked, a ghost of the character appears when two or more notes are hit at once.',
+			'chordGhosts',
+			BOOL);
+		addOption(option);
+
 		var option:Option = new Option('Colored Health Bar',
 			'If unchecked, the health bar is the classic red / green instead of using character colors.',
 			'coloredHealthBar',

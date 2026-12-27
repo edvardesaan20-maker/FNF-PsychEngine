@@ -182,6 +182,7 @@ class FunkinLua {
 
 		// Other settings
 		set('downscroll', ClientPrefs.data.downScroll);
+		set('playMode', PlayState.playMode); // 0 = Player, 1 = Opponent, 2 = Both
 		set('middlescroll', ClientPrefs.data.middleScroll);
 		set('framerate', ClientPrefs.data.framerate);
 		set('ghostTapping', ClientPrefs.data.ghostTapping);

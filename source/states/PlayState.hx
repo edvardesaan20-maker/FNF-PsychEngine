@@ -195,9 +195,32 @@ class PlayState extends MusicBeatState
 	function get_oppChar():Character return (playMode == 1 && boyfriend != null) ? boyfriend : dad;
 
 	var shownHealth:Float = 1;
+	var customHud:CustomHud;
+
+	// ---- Cam Notes (camera leans toward the note direction) ----
+	var camFocus:String = 'boyfriend';
+	var camBaseX:Float = 0;
+	var camBaseY:Float = 0;
+	var camHasBase:Bool = false;
+	var camOffX:Float = 0;
+	var camOffY:Float = 0;
+
+	// ---- Ghost Notes (a ghost of the character appears on chords) ----
+	var chordLastTime:Array<Float> = [-99999, -99999]; // 0 = player side, 1 = opponent side
+	var chordLastDir:Array<Int> = [-1, -1];
 	var judgementTxt:FlxText;
 	var npsTxt:FlxText;
-	var npsTimes:Array<Float> = [];
+	public var npsTimes:Array<Float> = [];
+
+	// ---- "Both" mode: separate stats for the opponent side ----
+	var oppScore:Int = 0;
+	var oppMisses:Int = 0;
+	var oppTotalNotesHit:Float = 0;
+	var oppTotalPlayed:Int = 0;
+	var oppNpsTimes:Array<Float> = [];
+	var oppRatingHits:Map<String, Int> = ['sick' => 0, 'good' => 0, 'bad' => 0, 'shit' => 0];
+	var dualBF:FlxText;
+	var dualOpp:FlxText;
 	public var timeBar:Bar;
 	var songPercent:Float = 0;
 
@@ -250,7 +273,7 @@ class PlayState extends MusicBeatState
 
 	public var inCutscene:Bool = false;
 	public var skipCountdown:Bool = false;
-	var songLength:Float = 0;
+	public var songLength:Float = 0;
 
 	public var boyfriendCameraOffset:Array<Float> = null;
 	public var opponentCameraOffset:Array<Float> = null;
@@ -547,7 +570,7 @@ class PlayState extends MusicBeatState
 		FlxG.worldBounds.set(0, 0, FlxG.width, FlxG.height);
 		moveCameraSection();
 
-		healthBar = new Bar(0, FlxG.height * (!ClientPrefs.data.downScroll ? 0.89 : 0.11), 'healthBar', function() return ClientPrefs.data.smoothHealth ? shownHealth : health, 0, 2);
+		healthBar = new Bar(0, FlxG.height * (!ClientPrefs.data.downScroll ? 0.89 : 0.11), 'healthBar', function() { var h:Float = ClientPrefs.data.smoothHealth ? shownHealth : health; return (playMode == 1) ? 2 - h : h; }, 0, 2);
 		healthBar.screenCenter(X);
 		healthBar.leftToRight = false;
 		healthBar.scrollFactor.set();
@@ -556,13 +579,13 @@ class PlayState extends MusicBeatState
 		reloadHealthBarColors();
 		uiGroup.add(healthBar);
 
-		iconP1 = new HealthIcon(playerChar.healthIcon, true);
+		iconP1 = new HealthIcon(boyfriend.healthIcon, true);
 		iconP1.y = healthBar.y - 75;
 		iconP1.visible = !ClientPrefs.data.hideHud;
 		iconP1.alpha = ClientPrefs.data.healthBarAlpha;
 		uiGroup.add(iconP1);
 
-		iconP2 = new HealthIcon(oppChar.healthIcon, false);
+		iconP2 = new HealthIcon(dad.healthIcon, false);
 		iconP2.y = healthBar.y - 75;
 		iconP2.visible = !ClientPrefs.data.hideHud;
 		iconP2.alpha = ClientPrefs.data.healthBarAlpha;
@@ -579,15 +602,42 @@ class PlayState extends MusicBeatState
 		judgementTxt.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		judgementTxt.scrollFactor.set();
 		judgementTxt.borderSize = 1.25;
-		judgementTxt.visible = ClientPrefs.data.judgementCounter && !ClientPrefs.data.hideHud;
+		judgementTxt.visible = ClientPrefs.data.judgementCounter && !ClientPrefs.data.customHud && !ClientPrefs.data.hideHud;
 		uiGroup.add(judgementTxt);
 
 		npsTxt = new FlxText(10, FlxG.height * 0.35 - 30, 300, "", 20);
 		npsTxt.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		npsTxt.scrollFactor.set();
 		npsTxt.borderSize = 1.25;
-		npsTxt.visible = ClientPrefs.data.npsCounter && !ClientPrefs.data.hideHud;
+		npsTxt.visible = ClientPrefs.data.npsCounter && !ClientPrefs.data.customHud && !ClientPrefs.data.hideHud;
 		uiGroup.add(npsTxt);
+
+		if(ClientPrefs.data.customHud)
+		{
+			customHud = new CustomHud(this);
+			uiGroup.add(customHud);
+			hideStockHud();
+		}
+
+		if(playMode == 2)
+		{
+			// Both mode: every side has its own stats. Opponent on the left, BF on the right.
+			scoreTxt.visible = false;
+			judgementTxt.visible = false;
+			npsTxt.visible = false;
+			dualOpp = new FlxText(10, FlxG.height * 0.5 - 140, 300, "", 18);
+			dualOpp.setFormat(Paths.font("vcr.ttf"), 18, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+			dualOpp.scrollFactor.set();
+			dualOpp.borderSize = 1.25;
+			dualOpp.visible = !ClientPrefs.data.hideHud;
+			uiGroup.add(dualOpp);
+			dualBF = new FlxText(FlxG.width - 310, FlxG.height * 0.5 - 140, 300, "", 18);
+			dualBF.setFormat(Paths.font("vcr.ttf"), 18, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+			dualBF.scrollFactor.set();
+			dualBF.borderSize = 1.25;
+			dualBF.visible = !ClientPrefs.data.hideHud;
+			uiGroup.add(dualBF);
+		}
 
 		botplayTxt = new FlxText(400, healthBar.y - 90, FlxG.width - 800, Language.getPhrase("Botplay").toUpperCase(), 32);
 		botplayTxt.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
@@ -747,8 +797,8 @@ class PlayState extends MusicBeatState
 			healthBar.setColors(0xFFFF0000, 0xFF66FF33);
 			return;
 		}
-		healthBar.setColors(FlxColor.fromRGB(oppChar.healthColorArray[0], oppChar.healthColorArray[1], oppChar.healthColorArray[2]),
-			FlxColor.fromRGB(playerChar.healthColorArray[0], playerChar.healthColorArray[1], playerChar.healthColorArray[2]));
+		healthBar.setColors(FlxColor.fromRGB(dad.healthColorArray[0], dad.healthColorArray[1], dad.healthColorArray[2]),
+			FlxColor.fromRGB(boyfriend.healthColorArray[0], boyfriend.healthColorArray[1], boyfriend.healthColorArray[2]));
 	}
 
 	public function addCharacterToList(newCharacter:String, type:Int) {
@@ -1465,7 +1515,7 @@ class PlayState extends MusicBeatState
 							oldNote.resizeByRatio(curStepCrochet / Conductor.stepCrochet);
 						}
 
-						if (sustainNote.mustPress) sustainNote.x += FlxG.width / 2; // general offset
+						if (sustainNote.mustPress != (playMode == 1 && !midScroll())) sustainNote.x += FlxG.width / 2; // general offset
 						else if(midScroll())
 						{
 							sustainNote.x += 310;
@@ -1475,7 +1525,7 @@ class PlayState extends MusicBeatState
 					}
 				}
 
-				if (swagNote.mustPress)
+				if (swagNote.mustPress != (playMode == 1 && !midScroll()))
 				{
 					swagNote.x += FlxG.width / 2; // general offset
 				}
@@ -1608,6 +1658,8 @@ class PlayState extends MusicBeatState
 
 			strumLineNotes.add(babyArrow);
 			babyArrow.playerPosition();
+			// Opponent mode: YOUR strums (player == 1) go to the left, the bot's go to the right
+			if(playMode == 1 && !midScroll()) babyArrow.x += (player == 1 ? -1 : 1) * (FlxG.width / 2);
 		}
 	}
 
@@ -1724,6 +1776,7 @@ class PlayState extends MusicBeatState
 			npsTxt.text = 'NPS: ' + npsTimes.length;
 		}
 		cpuCharDance();
+		if(dualBF != null) updateDualHud();
 
 		if(!inCutscene && !paused && !freezeCamera) {
 			FlxG.camera.followLerp = 0.04 * cameraSpeed * playbackRate;
@@ -1925,6 +1978,9 @@ class PlayState extends MusicBeatState
 			}
 		}
 		#end
+
+		camNotesTick();
+		if(customHud != null) customHud.tick(elapsed);
 
 		setOnScripts('botPlay', cpuControlled);
 		callOnScripts('onUpdatePost', [elapsed]);
@@ -2382,12 +2438,14 @@ class PlayState extends MusicBeatState
 		if (gf != null && SONG.notes[sec].gfSection)
 		{
 			moveCameraToGirlfriend();
+			camNotesCapture('gf');
 			callOnScripts('onMoveCamera', ['gf']);
 			return;
 		}
 
 		var isDad:Bool = (SONG.notes[sec].mustHitSection != true);
 		moveCamera(isDad);
+		camNotesCapture(isDad ? 'dad' : 'boyfriend');
 		if (isDad)
 			callOnScripts('onMoveCamera', ['dad']);
 		else
@@ -2637,9 +2695,14 @@ class PlayState extends MusicBeatState
 		//tryna do MS based judgment due to popular demand
 		var daRating:Rating = Conductor.judgeNote(ratingsData, noteDiff / playbackRate);
 
-		totalNotesHit += daRating.ratingMod;
+		var oppSide:Bool = (playMode == 2 && !note.mustPress); // Both mode: opponent notes count for the opponent
+		if(oppSide) oppTotalNotesHit += daRating.ratingMod; else totalNotesHit += daRating.ratingMod;
 		note.ratingMod = daRating.ratingMod;
-		if(!note.ratingDisabled) daRating.hits++;
+		if(!note.ratingDisabled)
+		{
+			if(oppSide) oppRatingHits.set(daRating.name, oppRatingHits.get(daRating.name) + 1);
+			else daRating.hits++;
+		}
 		note.rating = daRating.name;
 		score = daRating.score;
 
@@ -2647,12 +2710,20 @@ class PlayState extends MusicBeatState
 			spawnNoteSplashOnNote(note);
 
 		if(!cpuControlled) {
-			songScore += score;
-			if(!note.ratingDisabled)
+			if(oppSide)
 			{
-				songHits++;
-				totalPlayed++;
-				RecalculateRating(false);
+				oppScore += score;
+				if(!note.ratingDisabled) oppTotalPlayed++;
+			}
+			else
+			{
+				songScore += score;
+				if(!note.ratingDisabled)
+				{
+					songHits++;
+					totalPlayed++;
+					RecalculateRating(false);
+				}
 			}
 		}
 
@@ -2848,6 +2919,149 @@ class PlayState extends MusicBeatState
 		callOnScripts('onKeyPress', [key]);
 	}
 
+	public function hideStockHud():Void
+	{
+		scoreTxt.visible = false;
+		if(timeBar != null) timeBar.visible = false;
+		if(timeTxt != null) timeTxt.visible = false;
+	}
+
+	function camNoteSing(who:String, dir:Int):Void
+	{
+		if(!ClientPrefs.data.camNotes || who != camFocus) return;
+		var d:Int = dir % 4;
+		camOffX = [-1, 0, 0, 1][d] * 30;
+		camOffY = [0, 1, -1, 0][d] * 30;
+	}
+
+	function camNotesCapture(who:String):Void
+	{
+		camFocus = who;
+		camOffX = 0;
+		camOffY = 0;
+		camBaseX = camFollow.x;
+		camBaseY = camFollow.y;
+		camHasBase = true;
+	}
+
+	function camNotesTick():Void
+	{
+		if(!ClientPrefs.data.camNotes || !camHasBase || isCameraOnForcedPos) return;
+		var c:Character = (camFocus == 'gf') ? gf : (camFocus == 'dad' ? dad : boyfriend);
+		if(c != null)
+		{
+			var anim:String = c.getAnimationName();
+			if(anim == null || !anim.startsWith('sing')) { camOffX = 0; camOffY = 0; }
+		}
+		camFollow.x = camBaseX + camOffX;
+		camFollow.y = camBaseY + camOffY;
+	}
+
+	function charName(c:Character):String
+		return (c == gf) ? 'gf' : ((c == dad) ? 'dad' : 'boyfriend');
+
+	/** cam notes + chord ghosts for one hit. side: 0 = player, 1 = opponent */
+	function noteHitFx(note:Note, c:Character, side:Int):Void
+	{
+		if(c == null) return;
+		camNoteSing(charName(c), note.noteData);
+
+		if(!ClientPrefs.data.chordGhosts || note.isSustainNote) return;
+		if(Math.abs(note.strumTime - chordLastTime[side]) <= 3 && note.noteData != chordLastDir[side])
+			spawnChordGhost(c, note.noteData);
+		chordLastTime[side] = note.strumTime;
+		chordLastDir[side] = note.noteData;
+	}
+
+	function spawnChordGhost(c:Character, dir:Int):Void
+	{
+		if(c.isAnimateAtlas || c.animation.curAnim == null) return;
+		var anim:String = c.animation.curAnim.name;
+		var g:FlxSprite = new FlxSprite(c.x, c.y);
+		g.loadGraphicFromSprite(c);
+		g.animation.play(anim, true);
+		var o:Array<Float> = c.animOffsets.get(anim);
+		if(o != null) g.offset.set(o[0], o[1]);
+		g.scale.set(c.scale.x, c.scale.y);
+		g.flipX = c.flipX;
+		g.antialiasing = c.antialiasing;
+		g.scrollFactor.set(c.scrollFactor.x, c.scrollFactor.y);
+		g.color = FlxColor.fromRGB(c.healthColorArray[0], c.healthColorArray[1], c.healthColorArray[2]);
+		g.alpha = 0.6;
+		var grp:FlxSpriteGroup = (c == boyfriend) ? boyfriendGroup : ((c == dad) ? dadGroup : gfGroup);
+		insert(members.indexOf(grp), g);
+		var d:Int = dir % 4;
+		FlxTween.tween(g, {x: g.x + [-1, 0, 0, 1][d] * 60, y: g.y + [0, 1, -1, 0][d] * 60, alpha: 0}, 0.5, {
+			ease: FlxEase.quadOut,
+			onComplete: function(t:FlxTween) { remove(g, true); g.destroy(); }
+		});
+	}
+
+	function updateDualHud():Void
+	{
+		while(npsTimes.length > 0 && npsTimes[0] < Conductor.songPosition - 1000) npsTimes.shift();
+		while(oppNpsTimes.length > 0 && oppNpsTimes[0] < Conductor.songPosition - 1000) oppNpsTimes.shift();
+
+		var bfAcc:String = (totalPlayed != 0) ? CoolUtil.floorDecimal(ratingPercent * 100, 2) + '%' : '?';
+		var oppAcc:String = (oppTotalPlayed != 0) ? CoolUtil.floorDecimal((oppTotalNotesHit / oppTotalPlayed) * 100, 2) + '%' : '?';
+		var bfHp:Int = Math.round(Math.max(0, Math.min(2, health)) / 2 * 100);
+		var oppHp:Int = 100 - bfHp;
+
+		dualBF.text = 'BF\nScore: ' + songScore + '\nMisses: ' + songMisses + '\nAccuracy: ' + bfAcc + '\nNPS: ' + npsTimes.length
+			+ '\nHealth: ' + bfHp + '%\nSick: ' + ratingsData[0].hits + '\nGood: ' + ratingsData[1].hits
+			+ '\nBad: ' + ratingsData[2].hits + '\nShit: ' + ratingsData[3].hits;
+		dualOpp.text = 'OPPONENT\nScore: ' + oppScore + '\nMisses: ' + oppMisses + '\nAccuracy: ' + oppAcc + '\nNPS: ' + oppNpsTimes.length
+			+ '\nHealth: ' + oppHp + '%\nSick: ' + oppRatingHits.get('sick') + '\nGood: ' + oppRatingHits.get('good')
+			+ '\nBad: ' + oppRatingHits.get('bad') + '\nShit: ' + oppRatingHits.get('shit');
+	}
+
+	// "Miss" popup, looks like the Sick / Good popup (image: assets/shared/images/miss.png)
+	public function popUpMiss():Void
+	{
+		if(ClientPrefs.data.hideHud || !showRating) return;
+		var uiFolder:String = "";
+		var antialias:Bool = ClientPrefs.data.antialiasing;
+		if (stageUI != "normal")
+		{
+			uiFolder = uiPrefix + "UI/";
+			antialias = !isPixelStage;
+		}
+		var img:String = null;
+		for(n in [uiFolder + 'miss' + uiPostfix, 'miss', 'Miss'])
+			if(Paths.fileExists('images/' + n + '.png', IMAGE)) { img = n; break; }
+		if(img == null) return;
+
+		if (!ClientPrefs.data.comboStacking && comboGroup.members.length > 0)
+		{
+			for (spr in comboGroup)
+			{
+				if(spr == null) continue;
+				comboGroup.remove(spr);
+				spr.destroy();
+			}
+		}
+
+		var rating:FlxSprite = new FlxSprite().loadGraphic(Paths.image(img));
+		rating.screenCenter();
+		rating.x = FlxG.width * 0.35 - 40;
+		rating.y -= 60;
+		rating.acceleration.y = 550 * playbackRate * playbackRate;
+		rating.velocity.y -= FlxG.random.int(140, 175) * playbackRate;
+		rating.velocity.x -= FlxG.random.int(0, 10) * playbackRate;
+		rating.x += ClientPrefs.data.comboOffset[0];
+		rating.y -= ClientPrefs.data.comboOffset[1];
+		rating.antialiasing = antialias;
+		if (!PlayState.isPixelStage) rating.setGraphicSize(Std.int(rating.width * 0.7));
+		else rating.setGraphicSize(Std.int(rating.width * daPixelZoom * 0.85));
+		rating.updateHitbox();
+		comboGroup.add(rating);
+
+		FlxTween.tween(rating, {alpha: 0}, 0.2 / playbackRate, {
+			onComplete: function(tween:FlxTween) { rating.destroy(); },
+			startDelay: Conductor.crochet * 0.001 / playbackRate
+		});
+	}
+
 	private function keyPressedOpp(key:Int)
 	{
 		if(cpuControlled || paused || inCutscene || key < 0 || key >= opponentStrums.length || !generatedMusic || endingSong || boyfriend.stunned) return;
@@ -2864,10 +3078,11 @@ class PlayState extends MusicBeatState
 		{
 			var note:Note = oppInputNotes[0];
 			note.wasGoodHit = true; // opponentNoteHit() is called for it in update()
+			oppNpsTimes.push(Conductor.songPosition);
 			combo++;
 			if(combo > 9999) combo = 9999;
 			popUpScore(note);
-			health += note.hitHealth * healthGain;
+			health -= note.hitHealth * healthGain; // Both mode: the opponent's hits push the bar toward the opponent
 		}
 		else if(!ClientPrefs.data.ghostTapping)
 			noteMissPress(key);
@@ -2897,12 +3112,12 @@ class PlayState extends MusicBeatState
 	function oppNoteMiss(daNote:Note):Void
 	{
 		if(daNote.isSustainNote && daNote.parent != null && daNote.parent.wasGoodHit) return; // released a hold a bit early, no extra penalty
-		health -= daNote.missHealth * healthLoss;
+		health += daNote.missHealth * healthLoss; // opponent missed: the bar goes back toward BF
 		combo = 0;
-		songScore -= 10;
-		if(!endingSong) songMisses++;
-		totalPlayed++;
-		RecalculateRating(true);
+		oppScore -= 10;
+		if(!endingSong) oppMisses++;
+		oppTotalPlayed++;
+		popUpMiss();
 		var c:Character = oppChar;
 		if(c != null && c.hasMissAnimations && !daNote.noMissAnimation)
 			c.playAnim(singAnimations[Std.int(Math.abs(Math.min(singAnimations.length-1, daNote.noteData)))] + 'miss', true);
@@ -3063,6 +3278,7 @@ class PlayState extends MusicBeatState
 
 	function noteMissCommon(direction:Int, note:Note = null)
 	{
+		if(note == null || !note.isSustainNote) popUpMiss();
 		// score and data
 		var subtract:Float = pressMissDamage;
 		if(note != null) subtract = note.missHealth;
@@ -3149,6 +3365,8 @@ class PlayState extends MusicBeatState
 
 		if(result == LuaUtils.Function_Stop) return;
 
+		noteHitFx(note, note.gfNote ? gf : oppChar, 1);
+
 		if (songName != 'tutorial')
 			camZooming = true;
 
@@ -3209,6 +3427,7 @@ class PlayState extends MusicBeatState
 		if(result == LuaUtils.Function_Stop) return;
 
 		note.wasGoodHit = true;
+		noteHitFx(note, note.gfNote ? gf : playerChar, 0);
 
 		if (note.hitsoundVolume > 0 && !note.hitsoundDisabled)
 			FlxG.sound.play(Paths.sound(note.hitsound), note.hitsoundVolume);
@@ -3263,6 +3482,7 @@ class PlayState extends MusicBeatState
 			if (!note.isSustainNote)
 			{
 				npsTimes.push(Conductor.songPosition);
+				if(customHud != null) customHud.hit();
 				combo++;
 				if(combo > 9999) combo = 9999;
 				popUpScore(note);
@@ -3389,6 +3609,7 @@ class PlayState extends MusicBeatState
 
 	override function beatHit()
 	{
+		if(customHud != null) customHud.beat(curBeat);
 		if(lastBeatHit >= curBeat) {
 			//trace('BEAT HIT: ' + curBeat + ', LAST HIT: ' + lastBeatHit);
 			return;
