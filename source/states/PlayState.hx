@@ -2053,7 +2053,7 @@ class PlayState extends MusicBeatState
 					FlxTimer.globalManager.clear();
 					FlxTween.globalManager.clear();
 					MusicBeatState.resetState();
-					return;
+					return true;
 				}
 				boyfriend.stunned = true;
 				deathCounter++;
