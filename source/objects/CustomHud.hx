@@ -1,6 +1,6 @@
 package objects;
 
-import flixel.group.FlxGroup;
+import flixel.group.FlxSpriteGroup;
 import flixel.text.FlxText;
 import flixel.text.FlxText.FlxTextAlign;
 import states.PlayState;
@@ -15,7 +15,7 @@ import backend.Difficulty;
  *  - icon bop with tilt
  * In "Both" mode the columns are hidden (the game draws separate stats for each side).
  */
-class CustomHud extends FlxGroup
+class CustomHud extends FlxSpriteGroup
 {
 	static inline var BAR_W:Int = 400;
 	static inline var BAR_H:Int = 18;
@@ -61,7 +61,7 @@ class CustomHud extends FlxGroup
 
 	public function new(game:PlayState)
 	{
-		super();
+		super(0, 0);
 		this.game = game;
 		this.dual = (PlayState.playMode == 2);
 

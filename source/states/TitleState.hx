@@ -116,6 +116,7 @@ class TitleState extends MusicBeatState
 	var danceLeft:Bool = false;
 	var titleText:FlxSprite;
 	var swagShader:ColorSwap = null;
+	var logoSwayTime:Float = 0;
 
 	function startIntro()
 	{
@@ -449,6 +450,13 @@ class TitleState extends MusicBeatState
 		if (initialized && pressedEnter && !skippedIntro)
 		{
 			skipIntro();
+		}
+
+		if(logoBl != null)
+		{
+			// logo gently tilts left and right
+			logoSwayTime += elapsed;
+			logoBl.angle = Math.sin(logoSwayTime * 1.6) * 25;
 		}
 
 		if(swagShader != null)

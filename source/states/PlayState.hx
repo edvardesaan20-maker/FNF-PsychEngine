@@ -2980,7 +2980,7 @@ class PlayState extends MusicBeatState
 		var g:FlxSprite = new FlxSprite(c.x, c.y);
 		g.loadGraphicFromSprite(c);
 		g.animation.play(anim, true);
-		var o:Array<Float> = c.animOffsets.get(anim);
+		var o:Dynamic = c.animOffsets.get(anim);
 		if(o != null) g.offset.set(o[0], o[1]);
 		g.scale.set(c.scale.x, c.scale.y);
 		g.flipX = c.flipX;
