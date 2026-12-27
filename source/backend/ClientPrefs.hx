@@ -37,6 +37,16 @@ import states.TitleState;
 		[0xFFFF884E, 0xFFFFFAF5, 0xFF6C0000]];
 
 	public var ghostTapping:Bool = true;
+	// ---- extra options
+	public var playMode:String = 'Player'; // Player / Opponent / Both
+	public var healthDrain:Bool = false;
+	public var drainAmount:Float = 0.02;
+	public var smoothHealth:Bool = false;
+	public var instantRestart:Bool = false;
+	public var coloredHealthBar:Bool = true;
+	public var judgementCounter:Bool = false;
+	public var npsCounter:Bool = false;
+	public var showMemory:Bool = true;
 	public var timeBarType:String = 'Time Left';
 	public var scoreZoom:Bool = true;
 	public var noReset:Bool = false;

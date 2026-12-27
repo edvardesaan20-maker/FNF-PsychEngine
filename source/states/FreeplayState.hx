@@ -52,6 +52,12 @@ class FreeplayState extends MusicBeatState
 
 	var player:MusicPlayer;
 
+	// X = Pico Mix only, G = play mode (Player / Opponent / Both)
+	public static var picoOnly:Bool = false;
+	var modeBG:FlxSprite;
+	var modeText:FlxText;
+	static function isPicoSong(name:String):Bool return name.toLowerCase().indexOf('pico') != -1;
+
 	override function create()
 	{
 		//Paths.clearStoredMemory();
@@ -76,6 +82,16 @@ class FreeplayState extends MusicBeatState
 			return;
 		}
 
+		// Is there at least one "Pico" song? If not, the filter is turned off so the list is never empty
+		var hasPico:Bool = false;
+		for (i in 0...WeekData.weeksList.length)
+		{
+			if(weekIsLocked(WeekData.weeksList[i])) continue;
+			for (song in WeekData.weeksLoaded.get(WeekData.weeksList[i]).songs)
+				if(isPicoSong(song[0])) hasPico = true;
+		}
+		if(picoOnly && !hasPico) picoOnly = false;
+
 		for (i in 0...WeekData.weeksList.length)
 		{
 			if(weekIsLocked(WeekData.weeksList[i])) continue;
@@ -93,6 +109,7 @@ class FreeplayState extends MusicBeatState
 			WeekData.setDirectoryFromWeek(leWeek);
 			for (song in leWeek.songs)
 			{
+				if(picoOnly && !isPicoSong(song[0])) continue; // Pico Mix list: hide songs without the Pico suffix
 				var colors:Array<Int> = song[2];
 				if(colors == null || colors.length < 3)
 				{
@@ -175,7 +192,7 @@ class FreeplayState extends MusicBeatState
 		bottomBG.alpha = 0.6;
 		add(bottomBG);
 
-		var leText:String = Language.getPhrase("freeplay_tip", "Press SPACE to listen to the Song / Press CTRL to open the Gameplay Changers Menu / Press RESET to Reset your Score and Accuracy.");
+		var leText:String = "SPACE - Listen / CTRL - Gameplay Changers / R - Reset Score / X - Pico Mix / G - Play Mode";
 		bottomString = leText;
 		var size:Int = 16;
 		bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width, leText, size);
@@ -183,12 +200,25 @@ class FreeplayState extends MusicBeatState
 		bottomText.scrollFactor.set();
 		add(bottomText);
 		
+		modeBG = new FlxSprite(FlxG.width - 330, 66).makeGraphic(330, 58, 0xFF000000);
+		modeBG.alpha = 0.6;
+		add(modeBG);
+		modeText = new FlxText(FlxG.width - 324, 70, 318, "", 20);
+		modeText.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, RIGHT);
+		add(modeText);
+		updateModeText();
+
 		player = new MusicPlayer(this);
 		add(player);
 		
 		changeSelection();
 		updateTexts();
 		super.create();
+	}
+
+	function updateModeText()
+	{
+		modeText.text = 'PLAY MODE (G): ' + ClientPrefs.data.playMode.toUpperCase() + '\nPICO MIX (X): ' + (picoOnly ? 'ON' : 'OFF');
 	}
 
 	override function closeSubState()
@@ -320,6 +350,26 @@ class FreeplayState extends MusicBeatState
 				persistentUpdate = false;
 				FlxG.sound.play(Paths.sound('cancelMenu'));
 				MusicBeatState.switchState(new MainMenuState());
+			}
+		}
+
+		if(!player.playingMusic)
+		{
+			if(FlxG.keys.justPressed.X)
+			{
+				picoOnly = !picoOnly;
+				curSelected = 0;
+				persistentUpdate = false;
+				FlxG.sound.play(Paths.sound('scrollMenu'));
+				MusicBeatState.resetState();
+				return;
+			}
+			if(FlxG.keys.justPressed.G)
+			{
+				ClientPrefs.data.playMode = switch(ClientPrefs.data.playMode) { case 'Player': 'Opponent'; case 'Opponent': 'Both'; default: 'Player'; }
+				ClientPrefs.saveSettings();
+				FlxG.sound.play(Paths.sound('scrollMenu'));
+				updateModeText();
 			}
 		}
 

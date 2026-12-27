@@ -32,6 +32,42 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			BOOL);
 		addOption(option);
 		
+		var option:Option = new Option('Play Mode:',
+			"Who you play as.\nPlayer: arrows/WASD for BF.\nOpponent: you play the opponent's notes.\nBoth: arrows = BF, WASD = opponent.\n(Also changes with G in Freeplay)",
+			'playMode',
+			STRING,
+			['Player', 'Opponent', 'Both']);
+		addOption(option);
+
+		var option:Option = new Option('Health Drain',
+			"If checked, your health slowly drains every time the opponent hits a note\n(but it never kills you).",
+			'healthDrain',
+			BOOL);
+		addOption(option);
+
+		var option:Option = new Option('Drain Amount',
+			'How much health is drained per opponent note.',
+			'drainAmount',
+			FLOAT);
+		option.scrollSpeed = 0.05;
+		option.minValue = 0.005;
+		option.maxValue = 0.05;
+		option.changeValue = 0.005;
+		option.decimals = 3;
+		addOption(option);
+
+		var option:Option = new Option('Smooth Health Bar',
+			'If checked, the health bar and icons move smoothly instead of jumping.',
+			'smoothHealth',
+			BOOL);
+		addOption(option);
+
+		var option:Option = new Option('Instant Restart',
+			'If checked, you restart the song immediately when you die\n(skips the Game Over screen).',
+			'instantRestart',
+			BOOL);
+		addOption(option);
+
 		var option:Option = new Option('Auto Pause',
 			"If checked, the game automatically pauses if the screen isn't on focus.",
 			'autoPause',

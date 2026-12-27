@@ -110,6 +110,24 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			BOOL);
 		addOption(option);
 
+		var option:Option = new Option('Colored Health Bar',
+			'If unchecked, the health bar is the classic red / green instead of using character colors.',
+			'coloredHealthBar',
+			BOOL);
+		addOption(option);
+
+		var option:Option = new Option('Judgement Counter',
+			'If checked, shows the amount of Sicks / Goods / Bads / Shits on the left side.',
+			'judgementCounter',
+			BOOL);
+		addOption(option);
+
+		var option:Option = new Option('NPS Counter',
+			'If checked, shows how many notes per second you are hitting.',
+			'npsCounter',
+			BOOL);
+		addOption(option);
+
 		var option:Option = new Option('Health Bar Opacity',
 			'How much transparent should the health bar and icons be.',
 			'healthBarAlpha',
