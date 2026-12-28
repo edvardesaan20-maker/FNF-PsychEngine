@@ -2009,6 +2009,7 @@ class PlayState extends MusicBeatState
 	function set_health(value:Float):Float // You can alter how icon animations work here
 	{
 		value = FlxMath.roundDecimal(value, 5); //Fix Float imprecision
+		if(playMode == 2) value = FlxMath.bound(value, 0.1, 1.9); // Both mode: nobody dies, each side keeps 5%
 		if(!iconsAnimations || healthBar == null || !healthBar.enabled || healthBar.valueFunction == null)
 		{
 			health = value;
