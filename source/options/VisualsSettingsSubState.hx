@@ -79,19 +79,6 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		addOption(option);
 		option.onChange = playNoteSplashes;
 
-		var option:Option = new Option('Hide HUD',
-			'If checked, hides most HUD elements.',
-			'hideHud',
-			BOOL);
-		addOption(option);
-		
-		var option:Option = new Option('Time Bar:',
-			"What should the Time Bar display?",
-			'timeBarType',
-			STRING,
-			['Time Left', 'Time Elapsed', 'Song Name', 'Disabled']);
-		addOption(option);
-
 		var option:Option = new Option('Flashing Lights',
 			"Uncheck this if you're sensitive to flashing lights!",
 			'flashing',
@@ -101,18 +88,6 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		var option:Option = new Option('Camera Zooms',
 			"If unchecked, the camera won't zoom in on a beat hit.",
 			'camZooms',
-			BOOL);
-		addOption(option);
-
-		var option:Option = new Option('Score Text Grow on Hit',
-			"If unchecked, disables the Score text growing\neverytime you hit a note.",
-			'scoreZoom',
-			BOOL);
-		addOption(option);
-
-		var option:Option = new Option('Custom HUD',
-			'If checked, uses the custom HUD: time bar with song name, score, misses, accuracy, health, NPS, combo and judgements.',
-			'customHud',
 			BOOL);
 		addOption(option);
 
@@ -128,35 +103,6 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			BOOL);
 		addOption(option);
 
-		var option:Option = new Option('Colored Health Bar',
-			'If unchecked, the health bar is the classic red / green instead of using character colors.',
-			'coloredHealthBar',
-			BOOL);
-		addOption(option);
-
-		var option:Option = new Option('Judgement Counter',
-			'If checked, shows the amount of Sicks / Goods / Bads / Shits on the left side.',
-			'judgementCounter',
-			BOOL);
-		addOption(option);
-
-		var option:Option = new Option('NPS Counter',
-			'If checked, shows how many notes per second you are hitting.',
-			'npsCounter',
-			BOOL);
-		addOption(option);
-
-		var option:Option = new Option('Health Bar Opacity',
-			'How much transparent should the health bar and icons be.',
-			'healthBarAlpha',
-			PERCENT);
-		option.scrollSpeed = 1.6;
-		option.minValue = 0.0;
-		option.maxValue = 1;
-		option.changeValue = 0.1;
-		option.decimals = 1;
-		addOption(option);
-		
 		#if !mobile
 		var option:Option = new Option('FPS Counter',
 			'If unchecked, hides FPS Counter.',

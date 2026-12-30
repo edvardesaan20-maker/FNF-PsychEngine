@@ -58,6 +58,25 @@ class FreeplayState extends MusicBeatState
 	var modeText:FlxText;
 	static function isPicoSong(name:String):Bool return name.toLowerCase().indexOf('pico') != -1;
 
+	// Q / E = switch tab: ALL SONGS / BASE SONGS / MODS SONGS / one tab per mod
+	public static var curTab:Int = 0;
+	var tabKinds:Array<Int> = [0]; // 0 = all, 1 = base game, 2 = every mod, 3 = one mod
+	var tabFolders:Array<String> = [''];
+	var tabNames:Array<String> = ['ALL SONGS'];
+	var tabBG:FlxSprite;
+	var tabText:FlxText;
+	function tabAllows(folder:String):Bool
+	{
+		if(folder == null) folder = '';
+		return switch(tabKinds[curTab])
+		{
+			case 1: folder == '';
+			case 2: folder != '';
+			case 3: folder == tabFolders[curTab];
+			default: true;
+		}
+	}
+
 	override function create()
 	{
 		//Paths.clearStoredMemory();
@@ -92,6 +111,26 @@ class FreeplayState extends MusicBeatState
 		}
 		if(picoOnly && !hasPico) picoOnly = false;
 
+		var hasBase:Bool = false;
+		var modFolders:Array<String> = [];
+		for (i in 0...WeekData.weeksList.length)
+		{
+			if(weekIsLocked(WeekData.weeksList[i])) continue;
+			var w:WeekData = WeekData.weeksLoaded.get(WeekData.weeksList[i]);
+			if(w.songs.length < 1) continue;
+			var f:String = (w.folder == null) ? '' : w.folder;
+			if(f == '') hasBase = true;
+			else if(modFolders.indexOf(f) == -1) modFolders.push(f);
+		}
+		tabKinds = [0]; tabFolders = ['']; tabNames = ['ALL SONGS'];
+		if(modFolders.length > 0)
+		{
+			if(hasBase) { tabKinds.push(1); tabFolders.push(''); tabNames.push('BASE SONGS'); }
+			tabKinds.push(2); tabFolders.push(''); tabNames.push('MODS SONGS');
+			for (f in modFolders) { tabKinds.push(3); tabFolders.push(f); tabNames.push(f.toUpperCase()); }
+		}
+		if(curTab >= tabKinds.length || curTab < 0) curTab = 0;
+
 		for (i in 0...WeekData.weeksList.length)
 		{
 			if(weekIsLocked(WeekData.weeksList[i])) continue;
@@ -110,6 +149,7 @@ class FreeplayState extends MusicBeatState
 			for (song in leWeek.songs)
 			{
 				if(picoOnly && !isPicoSong(song[0])) continue; // Pico Mix list: hide songs without the Pico suffix
+				if(!tabAllows(leWeek.folder)) continue; // current tab
 				var colors:Array<Int> = song[2];
 				if(colors == null || colors.length < 3)
 				{
@@ -119,6 +159,15 @@ class FreeplayState extends MusicBeatState
 			}
 		}
 		Mods.loadTopMod();
+
+		if(songs.length < 1) // this tab / filter combination is empty: fall back and reload
+		{
+			if(picoOnly) picoOnly = false; else curTab = 0;
+			FlxTransitionableState.skipNextTransIn = true;
+			FlxTransitionableState.skipNextTransOut = true;
+			MusicBeatState.resetState();
+			return;
+		}
 
 		bg = new FlxSprite().loadGraphic(Paths.image('menuDesat'));
 		bg.antialiasing = ClientPrefs.data.antialiasing;
@@ -192,7 +241,7 @@ class FreeplayState extends MusicBeatState
 		bottomBG.alpha = 0.6;
 		add(bottomBG);
 
-		var leText:String = "SPACE - Listen / CTRL - Gameplay Changers / R - Reset Score / X - Pico Mix / G - Play Mode";
+		var leText:String = "SPACE - Listen / CTRL - Gameplay Changers / R - Reset Score / X - Pico Mix / G - Play Mode / Q,E - Tabs";
 		bottomString = leText;
 		var size:Int = 16;
 		bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width, leText, size);
@@ -207,6 +256,16 @@ class FreeplayState extends MusicBeatState
 		modeText.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, RIGHT);
 		add(modeText);
 		updateModeText();
+
+		if(tabKinds.length > 1)
+		{
+			tabBG = new FlxSprite(0, 0).makeGraphic(560, 34, 0xFF000000);
+			tabBG.alpha = 0.6;
+			add(tabBG);
+			tabText = new FlxText(8, 5, 544, '< Q   ' + tabNames[curTab] + '  (' + (curTab + 1) + '/' + tabKinds.length + ')   E >', 20);
+			tabText.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, LEFT);
+			add(tabText);
+		}
 
 		player = new MusicPlayer(this);
 		add(player);
@@ -358,6 +417,15 @@ class FreeplayState extends MusicBeatState
 			if(FlxG.keys.justPressed.X)
 			{
 				picoOnly = !picoOnly;
+				curSelected = 0;
+				persistentUpdate = false;
+				FlxG.sound.play(Paths.sound('scrollMenu'));
+				MusicBeatState.resetState();
+				return;
+			}
+			if(tabKinds.length > 1 && (FlxG.keys.justPressed.Q || FlxG.keys.justPressed.E))
+			{
+				curTab = FlxMath.wrap(curTab + (FlxG.keys.justPressed.E ? 1 : -1), 0, tabKinds.length - 1);
 				curSelected = 0;
 				persistentUpdate = false;
 				FlxG.sound.play(Paths.sound('scrollMenu'));

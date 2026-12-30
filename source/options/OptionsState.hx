@@ -11,6 +11,9 @@ class OptionsState extends MusicBeatState
 		'Adjust Delay and Combo',
 		'Graphics',
 		'Visuals',
+		'HUD Settings',
+		'Healthbar Settings',
+		'Icon Settings',
 		'Gameplay'
 		#if TRANSLATIONS_ALLOWED , 'Language' #end
 	];
@@ -30,6 +33,12 @@ class OptionsState extends MusicBeatState
 				openSubState(new options.GraphicsSettingsSubState());
 			case 'Visuals':
 				openSubState(new options.VisualsSettingsSubState());
+			case 'HUD Settings':
+				openSubState(new options.HudSettingsSubState());
+			case 'Healthbar Settings':
+				openSubState(new options.HealthBarSettingsSubState());
+			case 'Icon Settings':
+				openSubState(new options.IconSettingsSubState());
 			case 'Gameplay':
 				openSubState(new options.GameplaySettingsSubState());
 			case 'Adjust Delay and Combo':
@@ -62,8 +71,14 @@ class OptionsState extends MusicBeatState
 		for (num => option in options)
 		{
 			var optionText:Alphabet = new Alphabet(0, 0, Language.getPhrase('options_$option', option), true);
-			optionText.screenCenter();
-			optionText.y += (92 * (num - (options.length / 2))) + 45;
+			optionText.screenCenter(X);
+			// scrolling list (there are many tabs now)
+			optionText.isMenuItem = true;
+			optionText.changeX = false;
+			optionText.distancePerItem.y = 70;
+			optionText.startPosition.y = 300;
+			optionText.targetY = num - curSelected;
+			optionText.snapToPosition();
 			grpOptions.add(optionText);
 		}
 
@@ -121,9 +136,9 @@ class OptionsState extends MusicBeatState
 			{
 				item.alpha = 1;
 				selectorLeft.x = item.x - 63;
-				selectorLeft.y = item.y;
+				selectorLeft.y = item.startPosition.y;
 				selectorRight.x = item.x + item.width + 15;
-				selectorRight.y = item.y;
+				selectorRight.y = item.startPosition.y;
 			}
 		}
 		FlxG.sound.play(Paths.sound('scrollMenu'));

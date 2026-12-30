@@ -56,12 +56,6 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 		option.decimals = 3;
 		addOption(option);
 
-		var option:Option = new Option('Smooth Health Bar',
-			'If checked, the health bar and icons move smoothly instead of jumping.',
-			'smoothHealth',
-			BOOL);
-		addOption(option);
-
 		var option:Option = new Option('Instant Restart',
 			'If checked, you restart the song immediately when you die\n(skips the Game Over screen).',
 			'instantRestart',

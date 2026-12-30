@@ -44,6 +44,55 @@ class Bar extends FlxSpriteGroup
 		regenerateClips();
 	}
 
+	// moving slanted stripes drawn over the fill (under the bar frame)
+	public var stripes:FlxSprite = null;
+	var stripeOffset:Float = 0;
+	static inline var STRIPE_PERIOD:Int = 24;
+	static inline var STRIPE_WIDTH:Int = 10;
+	public var stripeSpeed:Float = 28; // pixels per second
+
+	public function enableStripes():Void
+	{
+		if(stripes != null) return;
+		var w:Int = barWidth + STRIPE_PERIOD;
+		var h:Int = barHeight;
+		var bmd:openfl.display.BitmapData = new openfl.display.BitmapData(w, h, true, 0x00000000);
+		var slant:Float = 0.4; // how far the stripes lean (pixels shifted per row)
+		for(y in 0...h)
+		{
+			var shift:Int = Std.int((h - 1 - y) * slant);
+			for(x in 0...w)
+			{
+				var m:Int = (x - shift) % STRIPE_PERIOD;
+				if(m < 0) m += STRIPE_PERIOD;
+				if(m < STRIPE_WIDTH) bmd.setPixel32(x, y, 0xFF000000);
+			}
+		}
+		stripes = new FlxSprite().loadGraphic(bmd);
+		stripes.antialiasing = ClientPrefs.data.antialiasing;
+		stripes.scrollFactor.set();
+		insert(members.indexOf(bg), stripes);
+		stripes.alpha = ClientPrefs.data.stripeAlpha * alpha;
+		stripeSpeed = ClientPrefs.data.stripeSpeed;
+		stripes.clipRect = new FlxRect(0, 0, barWidth, barHeight);
+		updateStripes(0);
+	}
+
+	function updateStripes(elapsed:Float):Void
+	{
+		if(stripes == null) return;
+		stripeOffset = (stripeOffset + stripeSpeed * elapsed) % STRIPE_PERIOD;
+		var o:Float = Std.int(stripeOffset);
+		// the sprite moves right while its visible window stays on the bar
+		stripes.setPosition(bg.x + barOffset.x - STRIPE_PERIOD + o, bg.y + barOffset.y);
+		var clip:FlxRect = stripes.clipRect;
+		clip.x = STRIPE_PERIOD - o;
+		clip.y = 0;
+		clip.width = barWidth;
+		clip.height = barHeight;
+		stripes.clipRect = clip;
+	}
+
 	public var enabled:Bool = true;
 	override function update(elapsed:Float) {
 		if(!enabled)
@@ -59,6 +108,7 @@ class Bar extends FlxSpriteGroup
 		}
 		else percent = 0;
 		super.update(elapsed);
+		updateStripes(elapsed);
 	}
 	
 	public function setBounds(min:Float, max:Float)

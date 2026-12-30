@@ -576,6 +576,7 @@ class PlayState extends MusicBeatState
 		healthBar.scrollFactor.set();
 		healthBar.visible = !ClientPrefs.data.hideHud;
 		healthBar.alpha = ClientPrefs.data.healthBarAlpha;
+		if(ClientPrefs.data.barStripes) healthBar.enableStripes();
 		reloadHealthBarColors();
 		uiGroup.add(healthBar);
 
@@ -2000,6 +2001,12 @@ class PlayState extends MusicBeatState
 
 	public dynamic function updateIconsPosition()
 	{
+		if(ClientPrefs.data.iconsNearBar)
+		{
+			iconP1.x = healthBar.x + healthBar.width + 55 - (150 * iconP1.scale.x) / 2;
+			iconP2.x = healthBar.x - 55 - (150 * iconP2.scale.x) / 2;
+			return;
+		}
 		var iconOffset:Int = 26;
 		iconP1.x = healthBar.barCenter + (150 * iconP1.scale.x - 150) / 2 - iconOffset;
 		iconP2.x = healthBar.barCenter - (150 * iconP2.scale.x) / 2 - iconOffset * 2;
@@ -2021,8 +2028,15 @@ class PlayState extends MusicBeatState
 		var newPercent:Null<Float> = FlxMath.remapToRange(FlxMath.bound(healthBar.valueFunction(), healthBar.bounds.min, healthBar.bounds.max), healthBar.bounds.min, healthBar.bounds.max, 0, 100);
 		healthBar.percent = (newPercent != null ? newPercent : 0);
 
-		iconP1.animation.curAnim.curFrame = (healthBar.percent < 20) ? 1 : 0; //If health is under 20%, change player icon to frame 1 (losing icon), otherwise, frame 0 (normal)
-		iconP2.animation.curAnim.curFrame = (healthBar.percent > 80) ? 1 : 0; //If health is over 80%, change opponent icon to frame 1 (losing icon), otherwise, frame 0 (normal)
+		var p1Frame:Int = (healthBar.percent < 20) ? 1 : 0; //If health is under 20%, change player icon to frame 1 (losing icon), otherwise, frame 0 (normal)
+		var p2Frame:Int = (healthBar.percent > 80) ? 1 : 0; //If health is over 80%, change opponent icon to frame 1 (losing icon), otherwise, frame 0 (normal)
+		if(ClientPrefs.data.winIcons) // frame 2 = winning icon (450x150 icons): BF at 85-100%, opponent at 15-0%
+		{
+			if(healthBar.percent > 85 && iconP1.animation.curAnim.frames.length > 2) p1Frame = 2;
+			if(healthBar.percent < 15 && iconP2.animation.curAnim.frames.length > 2) p2Frame = 2;
+		}
+		iconP1.animation.curAnim.curFrame = p1Frame;
+		iconP2.animation.curAnim.curFrame = p2Frame;
 		return health;
 	}
 
